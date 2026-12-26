@@ -10,6 +10,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -57,6 +58,11 @@ public class JefesBioma {
     public static final RegistryObject<Item> KEY = ITEMS.register("dungeon_key",
             () -> new DungeonKeyItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
+    public static final DeferredRegister<Enchantment> ENCHANTMENTS =
+            DeferredRegister.create(ForgeRegistries.ENCHANTMENTS, MODID);
+    public static final RegistryObject<Enchantment> FURY =
+            ENCHANTMENTS.register("biome_fury", BiomeFuryEnchantment::new);
+
     static {
         for (BossDef def : BossDefs.ALL) {
             RegistryObject<EntityType<BiomeBoss>> type = ENTITIES.register(def.id(), () -> {
@@ -80,7 +86,7 @@ public class JefesBioma {
             .displayItems((params, output) -> {
                 output.accept(TOTEM.get());
                 output.accept(KEY.get());
-                WEAPONS.values().forEach(weapon -> output.accept(weapon.get()));
+                WEAPONS.values().forEach(weapon -> output.accept(((BossWeapon) weapon.get()).furyStack()));
                 EGGS.values().forEach(egg -> output.accept(egg.get()));
             })
             .build());
@@ -93,6 +99,7 @@ public class JefesBioma {
         BLOCKS.register(bus);
         BLOCK_ENTITIES.register(bus);
         FEATURES.register(bus);
+        ENCHANTMENTS.register(bus);
         bus.addListener(this::attributes);
     }
 

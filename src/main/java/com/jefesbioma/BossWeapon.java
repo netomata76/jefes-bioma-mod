@@ -7,6 +7,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
@@ -24,7 +27,23 @@ public class BossWeapon extends SwordItem {
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         applyEffect(target, attacker);
+        int fury = EnchantmentHelper.getItemEnchantmentLevel(JefesBioma.FURY.get(), stack);
+        if (fury > 0 && attacker instanceof Player player) {
+            for (LivingEntity other : target.level().getEntitiesOfClass(LivingEntity.class,
+                    target.getBoundingBox().inflate(1 + fury),
+                    e -> e != target && e != player && e instanceof Enemy && e.isAlive())) {
+                other.hurt(other.damageSources().playerAttack(player), 2.0f * fury);
+                applyEffect(other, attacker);
+            }
+            player.heal(0.5f * fury);
+        }
         return super.hurtEnemy(stack, target, attacker);
+    }
+
+    public ItemStack furyStack() {
+        ItemStack stack = new ItemStack(this);
+        stack.enchant(JefesBioma.FURY.get(), 3);
+        return stack;
     }
 
     public void applyEffect(LivingEntity target, LivingEntity attacker) {

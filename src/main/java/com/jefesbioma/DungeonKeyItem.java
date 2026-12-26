@@ -16,7 +16,7 @@ public class DungeonKeyItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
-        BlockPos center = context.getClickedPos().north(11);
+        BlockPos center = context.getClickedPos().north(DungeonFeature.R + 3);
         if (!DungeonFeature.build(level, center, level.getRandom())) {
             if (context.getPlayer() != null) {
                 context.getPlayer().displayClientMessage(Component.translatable("message.jefesbioma.unknown"), true);

@@ -48,11 +48,11 @@ public class BiomeBoss extends Monster {
         this.def = def;
         this.bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.RED,
                 BossEvent.BossBarOverlay.NOTCHED_10);
-        this.xpReward = (int) def.health();
+        this.xpReward = (int) (def.health() * 2);
         setMaxUpStep(1.25f);
         setPersistenceRequired();
         if (!level.isClientSide) {
-            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(JefesBioma.WEAPONS.get(def.id()).get()));
+            setItemSlot(EquipmentSlot.MAINHAND, ((BossWeapon) JefesBioma.WEAPONS.get(def.id()).get()).furyStack());
             setDropChance(EquipmentSlot.MAINHAND, 0.0f); // se suelta en dropCustomDeathLoot
         }
     }
@@ -72,11 +72,12 @@ public class BiomeBoss extends Monster {
 
     public static AttributeSupplier.Builder attributes(BossDef def) {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, def.health())
-                .add(Attributes.ATTACK_DAMAGE, Math.max(1, def.damage() - 7)) // el arma suma 7
+                .add(Attributes.MAX_HEALTH, Math.min(1024, def.health() * 1.8))
+                .add(Attributes.ATTACK_DAMAGE, Math.max(1, def.damage() * 1.3 - 13)) // el arma encantada suma 13
                 .add(Attributes.MOVEMENT_SPEED, 0.28)
                 .add(Attributes.FOLLOW_RANGE, 40)
-                .add(Attributes.ARMOR, 8)
+                .add(Attributes.ARMOR, 12)
+                .add(Attributes.ARMOR_TOUGHNESS, 6)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
     }
 
@@ -106,7 +107,12 @@ public class BiomeBoss extends Monster {
 
         if (--abilityCooldown <= 0) {
             boolean enraged = getHealth() < getMaxHealth() / 2;
-            abilityCooldown = enraged ? 60 : 110;
+            boolean desperate = getHealth() < getMaxHealth() / 4;
+            abilityCooldown = desperate ? 30 : enraged ? 45 : 70;
+            if (desperate) {
+                addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
+                addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 0));
+            }
             cast(def.abilities().get(random.nextInt(def.abilities().size())), target, (ServerLevel) level());
         }
     }
@@ -150,7 +156,7 @@ public class BiomeBoss extends Monster {
                 EntityType<? extends Mob> type = def.minion().get();
                 int alive = level.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(24),
                         m -> m.getType() == type).size();
-                for (int i = 0; i < 3 && alive + i < 6; i++) {
+                for (int i = 0; i < 4 && alive + i < 8; i++) {
                     Mob minion = type.spawn(level,
                             blockPosition().offset(random.nextInt(5) - 2, 1, random.nextInt(5) - 2),
                             MobSpawnType.MOB_SUMMONED);
@@ -221,7 +227,10 @@ public class BiomeBoss extends Monster {
         ItemStack trophy = new ItemStack(Items.PAPER);
         trophy.setHoverName(Component.translatable("item.jefesbioma.trophy", getDisplayName()));
         spawnAtLocation(trophy);
-        spawnAtLocation(new ItemStack(JefesBioma.WEAPONS.get(def.id()).get()));
+        spawnAtLocation(((BossWeapon) JefesBioma.WEAPONS.get(def.id()).get()).furyStack());
+        spawnAtLocation(new ItemStack(Items.DIAMOND, 6 + random.nextInt(7)));
+        spawnAtLocation(new ItemStack(Items.NETHERITE_SCRAP, 1 + random.nextInt(3)));
+        spawnAtLocation(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
     }
 
     @Override

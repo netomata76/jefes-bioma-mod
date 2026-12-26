@@ -3,20 +3,24 @@ package com.jefesbioma;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 
+/** Fortaleza de 3 pisos: dos de oleadas y la arena del jefe arriba. */
 public class DungeonFeature extends Feature<NoneFeatureConfiguration> {
-    private static final int R = 8;
-    private static final int HEIGHT = 8;
+    public static final int R = 14;
+    public static final int FLOOR = 9;
+    private static final int TOP = FLOOR * 2 + 11;
     private static final Map<String, Block[]> PALETTES = new HashMap<>();
 
     static {
@@ -94,13 +98,13 @@ public class DungeonFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
-        // En el vacío (entre islas del End) no se genera.
         if (origin.getY() < level.getMinBuildHeight() + 5) return false;
         return build(level, origin.below(), context.random());
     }
 
     /** Construye la mazmorra con el suelo centrado en {@code center}; la puerta mira al sur. */
     public static boolean build(WorldGenLevel level, BlockPos center, RandomSource random) {
+        if (center.getY() + TOP + 2 >= level.getMaxBuildHeight()) return false;
         String biome = level.getBiome(center.above()).unwrapKey()
                 .filter(key -> key.location().getNamespace().equals("minecraft"))
                 .map(key -> key.location().getPath()).orElse(null);
@@ -110,39 +114,93 @@ public class DungeonFeature extends Feature<NoneFeatureConfiguration> {
         BlockState floor = palette[0].defaultBlockState();
         BlockState wall = palette[1].defaultBlockState();
         BlockState accent = palette[2].defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
 
         for (int x = -R; x <= R; x++) {
             for (int z = -R; z <= R; z++) {
                 boolean edge = Math.abs(x) == R || Math.abs(z) == R;
                 boolean corner = Math.abs(x) == R && Math.abs(z) == R;
-                for (int y = 0; y <= HEIGHT; y++) {
+                boolean pillar = Math.abs(x) == 8 && Math.abs(z) == 8;
+                // cimientos
+                for (int y = -3; y < 0; y++) {
+                    BlockPos under = center.offset(x, y, z);
+                    if (level.getBlockState(under).canBeReplaced()) level.setBlock(under, wall, 2);
+                }
+                for (int y = 0; y <= TOP; y++) {
+                    boolean slab = y == 0 || y == FLOOR || y == FLOOR * 2 || y == TOP;
                     BlockState state;
-                    if (y == 0) state = (Math.abs(x) == 4 && Math.abs(z) == 4) ? accent : floor;
-                    else if (y == HEIGHT) state = wall;
-                    else if (z == R && Math.abs(x) <= 1 && y <= 3) state = Blocks.AIR.defaultBlockState();
-                    else if (edge) state = corner || y == 4 ? accent : wall;
-                    else state = Blocks.AIR.defaultBlockState();
+                    if (edge) {
+                        boolean door = z == R && Math.abs(x) <= 2 && y >= 1 && y <= 4;
+                        boolean window = !corner && (y % FLOOR == 4 || y % FLOOR == 5) && Math.floorMod(x + z, 6) == 0;
+                        state = door ? air : window ? Blocks.IRON_BARS.defaultBlockState()
+                                : corner || slab ? accent : wall;
+                    } else if (slab) {
+                        state = Math.max(Math.abs(x), Math.abs(z)) % 5 == 0 ? accent : floor;
+                    } else {
+                        state = pillar ? accent : air;
+                    }
                     level.setBlock(center.offset(x, y, z), state, 2);
                 }
-                // almenas
-                if (edge && (x + z) % 2 == 0) level.setBlock(center.offset(x, HEIGHT + 1, z), accent, 2);
+                if (edge && (x + z) % 2 == 0) level.setBlock(center.offset(x, TOP + 1, z), accent, 2);
             }
         }
 
-        for (int x : new int[] { -5, 5 }) {
-            for (int z : new int[] { -5, 5 }) {
-                level.setBlock(center.offset(x, HEIGHT - 1, z), Blocks.SEA_LANTERN.defaultBlockState(), 2);
+        // luces
+        for (int base : new int[] { 0, FLOOR, FLOOR * 2 }) {
+            for (int x : new int[] { -8, 8 }) {
+                for (int z : new int[] { -8, 8 }) {
+                    level.setBlock(center.offset(x, base + 5, z), Blocks.SEA_LANTERN.defaultBlockState(), 2);
+                }
             }
         }
 
-        for (int x : new int[] { -6, 6 }) {
-            BlockPos chest = center.offset(x, 1, -6);
-            level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 2);
-            RandomizableContainerBlockEntity.setLootTable(level, random, chest, BuiltInLootTables.SIMPLE_DUNGEON);
-        }
+        // escaleras (piso 1 al este, piso 2 al oeste) y sellos
+        stairs(level, center, R - 2, wall);
+        stairs(level, center.above(FLOOR), -R + 1, wall);
 
-        level.setBlock(center, JefesBioma.CORE.get().defaultBlockState(), 2);
-        if (level.getBlockEntity(center) instanceof DungeonCoreBlockEntity core) core.setBiome(biome);
+        for (int number = 1; number <= 3; number++) {
+            BlockPos pos = center.above(FLOOR * (number - 1));
+            level.setBlock(pos, JefesBioma.CORE.get().defaultBlockState(), 2);
+            if (level.getBlockEntity(pos) instanceof DungeonCoreBlockEntity core) core.setUp(biome, number);
+        }
         return true;
+    }
+
+    private static void stairs(WorldGenLevel level, BlockPos base, int startX, BlockState support) {
+        BlockState step = Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH);
+        for (int x = startX; x <= startX + 1; x++) {
+            for (int i = 1; i <= FLOOR; i++) {
+                int z = 4 - i;
+                for (int y = 1; y < i; y++) level.setBlock(base.offset(x, y, z), support, 2);
+                level.setBlock(base.offset(x, i, z), step, 2);
+                if (i >= 5 && i < FLOOR) {
+                    level.setBlock(base.offset(x, FLOOR, z), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
+    /** Quita el sello de la escalera del piso. */
+    public static void openGate(WorldGenLevel level, BlockPos core, int number) {
+        int startX = number == 1 ? R - 2 : -R + 1;
+        for (int x = startX; x <= startX + 1; x++) {
+            for (int z = -4; z <= -1; z++) {
+                BlockPos pos = core.offset(x, FLOOR, z);
+                if (level.getBlockState(pos).is(Blocks.CRYING_OBSIDIAN)) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+    }
+
+    /** Cofres de recompensa: aparecen al superar el piso. */
+    public static void reward(WorldGenLevel level, BlockPos core, int number, RandomSource random) {
+        ResourceLocation table = new ResourceLocation(JefesBioma.MODID, "chests/floor" + number);
+        int chests = number + 1;
+        for (int i = 0; i < chests; i++) {
+            BlockPos pos = core.offset(-3 + i * 2, 1, R - 3);
+            level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+            RandomizableContainerBlockEntity.setLootTable(level, random, pos, table);
+        }
     }
 }

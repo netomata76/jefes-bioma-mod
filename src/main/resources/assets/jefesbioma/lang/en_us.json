@@ -200,6 +200,10 @@
   "item.jefesbioma.the_void_weapon": "Filo del Vacío",
   "block.jefesbioma.dungeon_core": "Núcleo de Mazmorra",
   "item.jefesbioma.dungeon_key": "Llave de Mazmorra",
-  "message.jefesbioma.wave": "¡Oleada %s! Los secuaces atacan.",
-  "message.jefesbioma.guard": "Guardián de la mazmorra: %s"
+  "message.jefesbioma.wave": "Piso %s, oleada %s",
+  "message.jefesbioma.guard": "Guardián de la mazmorra: %s",
+  "enchantment.jefesbioma.biome_fury": "Furia del Bioma",
+  "entity.jefesbioma.elite": "Secuaz de Élite",
+  "message.jefesbioma.floor": "¡Piso superado! La escalera se abrió y hay cofres.",
+  "message.jefesbioma.victory": "¡Mazmorra conquistada! El tesoro final ha aparecido."
 }
