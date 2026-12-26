@@ -1,0 +1,6 @@
+package com.jefesbioma;
+
+public enum Ability {
+    SHOCKWAVE, LEAP, CHARGE, SUMMON, LIGHTNING, FIRE, FREEZE, POISON,
+    WITHER, BLIND, DARKNESS, LEVITATE, PULL, TELEPORT, HEAL, ARROWS
+}
