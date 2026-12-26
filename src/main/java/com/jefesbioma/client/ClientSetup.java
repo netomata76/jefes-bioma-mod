@@ -3,12 +3,16 @@ package com.jefesbioma.client;
 import com.jefesbioma.BiomeBoss;
 import com.jefesbioma.BossDef;
 import com.jefesbioma.BossDefs;
+import com.jefesbioma.BossForms;
 import com.jefesbioma.JefesBioma;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.HumanoidModel;
+import java.util.Locale;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -17,14 +21,14 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = JefesBioma.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
-    private static ModelLayerLocation layer(String shape) {
-        return new ModelLayerLocation(new ResourceLocation(JefesBioma.MODID, shape.toLowerCase(java.util.Locale.ROOT)), "main");
+    private static ModelLayerLocation layer(String form) {
+        return new ModelLayerLocation(new ResourceLocation(JefesBioma.MODID, form.toLowerCase(Locale.ROOT)), "main");
     }
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        for (String shape : BossShapes.NAMES) {
-            event.registerLayerDefinition(layer(shape), () -> BossShapes.create(shape));
+        for (String form : BossForms.FORMS.keySet()) {
+            event.registerLayerDefinition(layer(form), () -> BossModel.create(form));
         }
     }
 
@@ -35,14 +39,24 @@ public class ClientSetup {
         }
     }
 
-    private static class Renderer extends HumanoidMobRenderer<BiomeBoss, HumanoidModel<BiomeBoss>> {
+    private static class Renderer extends MobRenderer<BiomeBoss, BossModel> {
         private final ResourceLocation texture;
         private final float size;
 
         Renderer(EntityRendererProvider.Context context, BossDef def) {
-            super(context, new HumanoidModel<>(context.bakeLayer(layer(BossShapes.THEMES.get(def.id())))), 0.5f * def.scale());
+            super(context, new BossModel(context.bakeLayer(layer(BossForms.of(def.id()))), BossForms.of(def.id())),
+                    0.5f * def.scale());
             this.texture = new ResourceLocation(JefesBioma.MODID, "textures/entity/" + def.id() + ".png");
-            this.size = def.scale();
+            this.size = def.scale() * BossForms.SCALE;
+            RenderType glow = RenderType.eyes(
+                    new ResourceLocation(JefesBioma.MODID, "textures/entity/" + def.id() + "_glow.png"));
+            addLayer(new EyesLayer<BiomeBoss, BossModel>(this) {
+                @Override
+                public RenderType renderType() {
+                    return glow;
+                }
+            });
+            addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
         }
 
         @Override

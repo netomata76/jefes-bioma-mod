@@ -68,7 +68,8 @@ public class JefesBioma {
             RegistryObject<EntityType<BiomeBoss>> type = ENTITIES.register(def.id(), () -> {
                 EntityType.Builder<BiomeBoss> builder = EntityType.Builder
                         .<BiomeBoss>of((t, level) -> new BiomeBoss(t, level, def), MobCategory.MONSTER)
-                        .sized(0.6f * def.scale(), 1.95f * def.scale())
+                        .sized(Math.min(3.5f, BossForms.FORMS.get(BossForms.of(def.id())).width() * def.scale()),
+                                BossForms.FORMS.get(BossForms.of(def.id())).height() * def.scale())
                         .clientTrackingRange(10);
                 if (def.fireproof()) builder.fireImmune();
                 return builder.build(def.id());
