@@ -6,7 +6,7 @@ import com.jefesbioma.BossDefs;
 import com.jefesbioma.JefesBioma;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +17,17 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = JefesBioma.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
+    private static ModelLayerLocation layer(String shape) {
+        return new ModelLayerLocation(new ResourceLocation(JefesBioma.MODID, shape.toLowerCase(java.util.Locale.ROOT)), "main");
+    }
+
+    @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        for (String shape : BossShapes.NAMES) {
+            event.registerLayerDefinition(layer(shape), () -> BossShapes.create(shape));
+        }
+    }
+
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         for (BossDef def : BossDefs.ALL) {
@@ -29,7 +40,7 @@ public class ClientSetup {
         private final float size;
 
         Renderer(EntityRendererProvider.Context context, BossDef def) {
-            super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE)), 0.5f * def.scale());
+            super(context, new HumanoidModel<>(context.bakeLayer(layer(BossShapes.THEMES.get(def.id())))), 0.5f * def.scale());
             this.texture = new ResourceLocation(JefesBioma.MODID, "textures/entity/" + def.id() + ".png");
             this.size = def.scale();
         }
