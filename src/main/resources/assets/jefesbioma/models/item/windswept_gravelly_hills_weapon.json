@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "jefesbioma:item/windswept_gravelly_hills_weapon"
+  }
+}

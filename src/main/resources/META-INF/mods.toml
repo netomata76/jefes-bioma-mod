@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="jefesbioma"
-version="1.0.0"
+version="1.1.0"
 displayName="Jefes de Bioma"
 description="Un jefe final para cada bioma de Minecraft."
 

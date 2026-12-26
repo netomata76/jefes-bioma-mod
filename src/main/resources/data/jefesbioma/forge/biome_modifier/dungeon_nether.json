@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_features",
+  "biomes": [
+    "minecraft:nether_wastes",
+    "minecraft:warped_forest",
+    "minecraft:crimson_forest",
+    "minecraft:soul_sand_valley",
+    "minecraft:basalt_deltas"
+  ],
+  "features": "jefesbioma:dungeon_nether",
+  "step": "surface_structures"
+}

@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_features",
+  "biomes": [
+    "minecraft:dripstone_caves",
+    "minecraft:lush_caves",
+    "minecraft:deep_dark"
+  ],
+  "features": "jefesbioma:dungeon_cave",
+  "step": "surface_structures"
+}

@@ -13,7 +13,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -49,6 +51,19 @@ public class BiomeBoss extends Monster {
         this.xpReward = (int) def.health();
         setMaxUpStep(1.25f);
         setPersistenceRequired();
+        if (!level.isClientSide) {
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(JefesBioma.WEAPONS.get(def.id()).get()));
+            setDropChance(EquipmentSlot.MAINHAND, 0.0f); // se suelta en dropCustomDeathLoot
+        }
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity entity) {
+        boolean hit = super.doHurtTarget(entity);
+        if (hit && entity instanceof LivingEntity living && getMainHandItem().getItem() instanceof BossWeapon weapon) {
+            weapon.applyEffect(living, this);
+        }
+        return hit;
     }
 
     public BossDef def() {
@@ -58,7 +73,7 @@ public class BiomeBoss extends Monster {
     public static AttributeSupplier.Builder attributes(BossDef def) {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, def.health())
-                .add(Attributes.ATTACK_DAMAGE, def.damage())
+                .add(Attributes.ATTACK_DAMAGE, Math.max(1, def.damage() - 7)) // el arma suma 7
                 .add(Attributes.MOVEMENT_SPEED, 0.28)
                 .add(Attributes.FOLLOW_RANGE, 40)
                 .add(Attributes.ARMOR, 8)
@@ -206,6 +221,7 @@ public class BiomeBoss extends Monster {
         ItemStack trophy = new ItemStack(Items.PAPER);
         trophy.setHoverName(Component.translatable("item.jefesbioma.trophy", getDisplayName()));
         spawnAtLocation(trophy);
+        spawnAtLocation(new ItemStack(JefesBioma.WEAPONS.get(def.id()).get()));
     }
 
     @Override

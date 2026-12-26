@@ -10,6 +10,10 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -36,6 +40,23 @@ public class JefesBioma {
     public static final RegistryObject<Item> TOTEM = ITEMS.register("totem_invocacion",
             () -> new SummonTotemItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
+    public static final Map<String, RegistryObject<Item>> WEAPONS = new LinkedHashMap<>();
+
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MODID);
+    public static final DeferredRegister<Feature<?>> FEATURES =
+            DeferredRegister.create(ForgeRegistries.FEATURES, MODID);
+
+    public static final RegistryObject<Block> CORE = BLOCKS.register("dungeon_core", DungeonCoreBlock::new);
+    public static final RegistryObject<BlockEntityType<DungeonCoreBlockEntity>> CORE_ENTITY =
+            BLOCK_ENTITIES.register("dungeon_core",
+                    () -> BlockEntityType.Builder.of(DungeonCoreBlockEntity::new, CORE.get()).build(null));
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> DUNGEON =
+            FEATURES.register("dungeon", DungeonFeature::new);
+    public static final RegistryObject<Item> KEY = ITEMS.register("dungeon_key",
+            () -> new DungeonKeyItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
     static {
         for (BossDef def : BossDefs.ALL) {
             RegistryObject<EntityType<BiomeBoss>> type = ENTITIES.register(def.id(), () -> {
@@ -47,6 +68,7 @@ public class JefesBioma {
                 return builder.build(def.id());
             });
             BOSSES.put(def.id(), type);
+            WEAPONS.put(def.id(), ITEMS.register(def.id() + "_weapon", () -> new BossWeapon(def)));
             EGGS.put(def.id(), ITEMS.register(def.id() + "_spawn_egg",
                     () -> new ForgeSpawnEggItem(type, def.color(), def.color2(), new Item.Properties())));
         }
@@ -57,6 +79,8 @@ public class JefesBioma {
             .icon(() -> new ItemStack(TOTEM.get()))
             .displayItems((params, output) -> {
                 output.accept(TOTEM.get());
+                output.accept(KEY.get());
+                WEAPONS.values().forEach(weapon -> output.accept(weapon.get()));
                 EGGS.values().forEach(egg -> output.accept(egg.get()));
             })
             .build());
@@ -66,6 +90,9 @@ public class JefesBioma {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         TABS.register(bus);
+        BLOCKS.register(bus);
+        BLOCK_ENTITIES.register(bus);
+        FEATURES.register(bus);
         bus.addListener(this::attributes);
     }
 

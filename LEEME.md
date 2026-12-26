@@ -4,7 +4,7 @@
 1. Descarga el **MDK** de Forge 1.20.1 en https://files.minecraftforge.net y descomprímelo.
 2. Borra su carpeta `src` y copia encima todo el contenido de este zip (reemplaza los archivos).
 3. En esa carpeta ejecuta `gradlew build` (Windows) o `./gradlew build` (Mac/Linux). La primera vez tarda.
-4. Copia `build/libs/jefesbioma-1.20.1-1.0.0.jar` a `.minecraft/mods`.
+4. Copia `build/libs/jefesbioma-1.20.1-1.1.0.jar` a `.minecraft/mods`.
 
 Otra opción: sube el contenido a un repositorio de GitHub (incluida la carpeta `.github`) y descarga el jar desde la pestaña Actions.
 
@@ -80,3 +80,9 @@ Otra opción: sube el contenido a un repositorio de GitHub (incluida la carpeta 
 | small_end_islands | Errante de las Islas | 380 | 12 |
 | end_barrens | Coleccionista del Yermo | 420 | 13 |
 | the_void | El Vacío Encarnado | 700 | 18 |
+
+## Armas y mazmorras
+- Cada jefe ataca con su propia arma y la suelta al morir.
+- Las mazmorras aparecen rara vez en zonas nuevas del mundo. Al acercarte al núcleo salen dos oleadas de secuaces y después el jefe.
+- Llave de Mazmorra (lingotes de oro y hierro): úsala en el suelo y levanta una mazmorra al norte. Sustituye los bloques que haya ahí.
+- Comando para probar: `/place feature jefesbioma:dungeon`

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "jefesbioma:item/small_end_islands_weapon"
+  }
+}
